@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Поляна Бюджет — планировщик поездки в Красную Поляну</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+  :root{
+    --bg:#faf8f6;
+    --card:#ffffff;
+    --line:#eee7df;
+    --line2:#ddd0c4;
+    --txt:#221b15;
+    --dim:#8f857a;
+    --soft:#f4eee8;
+    --acc:#e8590c;
+    --acc-d:#c2410c;
+    --acc-t:#fff3ea;
+    --amber:#b45309;
+    --red:#dc2626;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--bg)}
+  body{
+    background:var(--bg);color:var(--txt);
+    font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    font-size:14px;line-height:1.6;
+    padding:0 16px 64px;
+  }
+  ::selection{background:var(--acc);color:#fff}
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:6px}
+  ::-webkit-scrollbar-thumb:hover{background:var(--acc)}
+  .mono{font-family:"JetBrains Mono",Consolas,monospace}
+  .term{max-width:960px;margin:0 auto}
+  a{color:var(--acc-d);text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---- шапка ---- */
+  .topbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;
+    padding:16px 0 14px;border-bottom:1px solid var(--line);margin-bottom:4px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14.5px;letter-spacing:.3px;color:var(--txt)}
+  .brand i{width:12px;height:12px;border-radius:3px;background:var(--acc);display:inline-block;flex:none}
+  .topbar .meta{font-size:12px;color:var(--dim)}
+  .hero{padding:26px 0 22px}
+  h1{font-size:26px;font-weight:800;letter-spacing:-.3px;color:var(--txt)}
+  .sub{color:var(--dim);font-size:13.5px;margin-top:6px;max-width:640px}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .tag{font-size:11.5px;font-weight:600;color:var(--acc-d);background:var(--acc-t);
+    padding:3px 11px;border-radius:999px;white-space:nowrap}
+
+  /* ---- панели-карточки ---- */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    margin-bottom:16px;box-shadow:0 1px 2px rgba(34,27,21,.04);
+    animation:pin .4s cubic-bezier(.2,.7,.3,1) both}
+  @keyframes pin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .panel.out-anim{animation:pin .4s cubic-bezier(.2,.7,.3,1) both}
+  .panel>.ph{padding:16px 20px 0;color:var(--dim);font-size:11px;font-weight:700;
+    letter-spacing:1.4px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+  .panel>.ph::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
+  .panel>.pb{padding:14px 20px 20px}
+
+  /* ---- форма ---- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+  label{display:block;font-size:11px;color:var(--dim);margin-bottom:5px;letter-spacing:.8px;
+    text-transform:uppercase;font-weight:600}
+  input[type=number],input[type=text],input[type=date],select{
+    width:100%;background:var(--card);border:1px solid var(--line2);color:var(--txt);
+    font-family:inherit;font-size:14px;padding:10px 12px;outline:none;border-radius:8px;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(232,89,12,.13)}
+  input::placeholder{color:#b8ada1}
+  select{cursor:pointer}
+  input[type=date]{color-scheme:light}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}
+  .chk{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--txt);cursor:pointer;user-select:none}
+  .chk input{appearance:none;width:17px;height:17px;border:1.5px solid var(--line2);border-radius:4px;
+    background:var(--card);cursor:pointer;transition:.15s;flex:none}
+  .chk input:checked{background:var(--acc);border-color:var(--acc);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-size:70%;background-position:center;background-repeat:no-repeat}
+  .persons-box{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  .counters{display:flex;gap:14px;flex-wrap:wrap}
+  .counter{flex:1;min-width:180px}
+  .stepper{display:flex;align-items:center;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+  .stepper button{width:44px;height:42px;border:none;background:var(--card);color:var(--acc-d);
+    font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;transition:.15s}
+  .stepper button:hover{background:var(--acc-t)}
+  .stepper span{flex:1;text-align:center;font-family:"JetBrains Mono",Consolas,monospace;
+    font-size:16px;font-weight:700;color:var(--txt);border-left:1px solid var(--line);
+    border-right:1px solid var(--line);line-height:42px}
+  .lvl{display:flex;gap:7px}
+  .lvl button{flex:1;background:var(--card);border:1px solid var(--line2);color:var(--dim);
+    font-family:inherit;font-size:13px;font-weight:600;padding:7px 0;cursor:pointer;
+    border-radius:7px;transition:.15s}
+  .lvl button:hover{border-color:var(--acc);color:var(--txt)}
+  .lvl button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .hint{color:var(--dim);font-size:11.5px;margin-top:10px;line-height:1.6}
+  .hint em{color:var(--acc-d);font-style:normal;font-weight:600}
+
+  .btn{display:block;width:100%;margin-top:18px;padding:13px;
+    background:var(--acc);border:none;border-radius:9px;color:#fff;
+    font-family:inherit;font-size:14.5px;font-weight:700;letter-spacing:.4px;cursor:pointer;
+    transition:.15s}
+  .btn:hover{background:var(--acc-d)}
+  .btn:active{transform:translateY(1px)}
+  .actions{display:flex;gap:10px;margin-top:18px}
+  .actions .btn{margin-top:0;flex:1}
+  .btn.ghost{background:var(--card);color:var(--acc-d);border:1px solid var(--line2);flex:0 1 auto;min-width:220px}
+  .btn.ghost:hover{border-color:var(--acc);color:var(--acc)}
+
+  /* ---- вывод ---- */
+  #out:empty{display:none}
+  .kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;
+    border-bottom:1px solid var(--soft);font-size:13.5px}
+  .kv span:first-child{color:var(--dim)}
+  .kv .v{color:var(--txt);white-space:nowrap;text-align:right;
+    font-family:"JetBrains Mono",Consolas,monospace;font-weight:600;font-size:13px}
+  .kv .sum{color:var(--acc-d);font-weight:700;font-size:15.5px}
+  .kv .neg{color:var(--red)}
+  .total{border-top:1px solid var(--line2);margin-top:7px;padding-top:10px}
+  .ok{color:var(--acc-d)} .warn{color:var(--amber)} .bad{color:var(--red)}
+
+  .barwrap{height:8px;border-radius:5px;background:var(--soft);overflow:hidden;margin-top:14px}
+  .barfill{height:100%;width:0;background:var(--acc);border-radius:5px;transition:width .5s ease}
+  .barfill.warn{background:#d97706}
+  .barfill.bad{background:var(--red)}
+  .barlabel{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);
+    margin-top:5px;letter-spacing:.4px}
+
+  /* ---- анимация расчёта ---- */
+  .calc-loading{display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:26px;color:var(--dim);font-size:13px;
+    animation:pin .3s ease both}
+  .calc-loading .dot{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:pulse 1s ease-in-out infinite}
+  .calc-loading .dot:nth-child(2){animation-delay:.15s}
+  .calc-loading .dot:nth-child(3){animation-delay:.3s}
+  @keyframes pulse{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
+  .btn[disabled]{opacity:.55;cursor:wait}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--soft)}
+  th{color:var(--dim);font-weight:700;font-size:10.5px;letter-spacing:1px;
+    text-transform:uppercase;border-bottom:1px solid var(--line2);white-space:nowrap}
+  tbody tr:hover td{background:#fdf9f5}
+  td.n{white-space:nowrap;font-family:"JetBrains Mono",Consolas,monospace;font-size:12.5px;font-weight:600}
+  tr.hl td{background:var(--acc-t)!important}
+  td.best{color:var(--acc-d);font-weight:700}
+  .dim{color:var(--dim)} .amb{color:var(--amber)}
+
+  .plan-pick{display:flex;flex-direction:column;gap:9px}
+  .pick{border:1px solid var(--line);border-radius:10px;padding:11px 15px;cursor:pointer;transition:.15s}
+  .pick:hover{border-color:var(--acc);background:var(--acc-t)}
+  .pick .t{color:var(--txt);font-weight:700;font-size:13.5px}
+  .pick .d{color:var(--dim);font-size:12.5px;margin-top:2px}
+  .pick .p{color:var(--txt)}
+
+  .itin{display:flex;flex-direction:column}
+  .logic{font-size:13px;color:var(--txt);white-space:pre-wrap}
+  .logic b{color:var(--acc-d);font-weight:700}
+  .iday{display:flex;gap:14px;padding:8px 0;border-bottom:1px solid var(--soft);
+    font-size:13px;align-items:baseline}
+  .iday:last-child{border-bottom:none}
+  .dnum{color:var(--acc-d);font-weight:700;white-space:nowrap;min-width:80px;
+    font-size:11.5px;letter-spacing:1px;text-transform:uppercase}
+  .dnum.rest{color:var(--dim)}
+  .ibody{flex:1;display:flex;flex-direction:column;min-width:0}
+  .srow{display:flex;gap:10px;align-items:baseline;padding:2.5px 0;font-size:12.5px}
+  .sw{min-width:54px;color:var(--acc-d);font-weight:700;font-size:10.5px;
+    text-transform:uppercase;letter-spacing:.8px;flex:none}
+  .sx{flex:1;color:var(--txt)}
+  .sx b{color:var(--acc-d);font-weight:600}
+  .sx i{color:var(--dim);font-style:normal;font-size:11px}
+  .sp{font-family:"JetBrains Mono",Consolas,monospace;font-size:12px;font-weight:600;
+    color:var(--txt);white-space:nowrap}
+  .dsum{border-top:1px dotted var(--line2);margin-top:4px;padding-top:4px}
+  .dsum .sx{color:var(--dim);font-weight:600}
+  .src{color:var(--dim);font-size:11.5px;margin-top:12px;line-height:1.75;
+    border-top:1px solid var(--line);padding-top:12px}
+  .foot{margin-top:30px;color:var(--dim);font-size:12px;text-align:center;padding-bottom:10px}
+  .note{color:var(--dim);font-size:12px;margin-top:9px;line-height:1.65}
+  .msg{padding:12px 15px;border-radius:9px;font-size:13.5px;margin-top:12px;font-weight:500}
+  .msg.bad{background:#fef2f2;color:#b91c1c}
+  .msg.warn{background:#fffbeb;color:var(--amber)}
+  .msg.ok{background:var(--acc-t);color:var(--acc-d)}
+  @media(max-width:640px){
+    body{padding:0 12px 50px}
+    .panel>.pb{padding:12px 14px 16px}
+    .kv{flex-direction:column;gap:1px}
+    .kv .v{text-align:left}
+    .iday{flex-direction:column;gap:2px}
+    .dnum{min-width:0}
+  }
+</style>
+</head>
+<body>
+<div class="term">
+
+  <div class="topbar">
+    <span class="brand"><i></i>Поляна Бюджет</span>
+    <span class="meta">Красная Поляна · сезон 2026/27</span>
+  </div>
+
+  <div class="hero">
+    <h1>Планирование поездки в горы</h1>
+    <div class="sub">Сравним курорты Роза Хутор, Красная Поляна и Газпром (Лаура / Альпика) и соберём оптимальный план: ски-пассы, жильё, питание и аквапарк — под ваш бюджет.</div>
+    <div class="tags"><span class="tag">ски-пассы</span><span class="tag">жильё</span><span class="tag">питание</span><span class="tag">аквапарк</span><span class="tag">прокат</span></div>
+  </div>
+
+  <!-- ==================== ВВОД ==================== -->
+  <div class="panel">
+    <div class="ph">Параметры поездки</div>
+    <div class="pb">
+      <div class="grid">
+        <div><label>БЮДЖЕТ ОБЩИЙ, ₽</label><input type="number" id="budget" value="200000" min="0" step="5000"></div>
+        <div><label>ДАТА ЗАЕЗДА</label><input type="date" id="arrival" value="2026-12-18"></div>
+        <div><label>ДАТА ВЫЕЗДА</label><input type="date" id="depart" value="2026-12-22"></div>
+        <div><label>ПЕРИОД</label>
+          <select id="season">
+            <option value="auto">авто — по дате заезда</option>
+            <option value="low">низкий (декабрь, январь после 11-го, весна)</option>
+            <option value="ny">высокий / новогодние праздники</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:12px" id="hotelFields">
+        <div style="flex:1;min-width:220px"><label>СВОЁ ЖИЛЬЁ — НАЗВАНИЕ (отель / апартаменты)</label>
+          <input type="text" id="hotelName" placeholder="например: Апартаменты Эсто-Садок"></div>
+        <div style="min-width:180px"><label>ЦЕНА ЗА ВСЁ ЖИЛЬЁ, ₽ (за все ночи)</label>
+          <input type="number" id="hotelPrice" placeholder="18000" min="0" step="500"></div>
+      </div>
+      <div class="hint">введите полную стоимость проживания за весь срок (как на сайте бронирования) — она добавится четвёртым вариантом жилья в перебор. Имя необязательно.</div>
+
+      <div class="row">
+        <label class="chk"><input type="checkbox" id="rent" checked> нужен прокат снаряжения</label>
+        <label class="chk"><input type="checkbox" id="aqua" checked> аквапарк «Галактика» (Газпром)</label>
+        <label class="chk"><input type="checkbox" id="home"> живу здесь — жильё не нужно</label>
+      </div>
+
+      <div class="persons-box">
+        <div class="counters">
+          <div class="counter">
+            <label>ВЗРОСЛЫЕ (15+)</label>
+            <div class="stepper">
+              <button type="button" data-step="adMinus">−</button>
+              <span id="adCount">2</span>
+              <button type="button" data-step="adPlus">+</button>
+            </div>
+          </div>
+          <div class="counter">
+            <label>ДЕТИ 7–14 ЛЕТ</label>
+            <div class="stepper">
+              <button type="button" data-step="chMinus">−</button>
+              <span id="chCount">0</span>
+              <button type="button" data-step="chPlus">+</button>
+            </div>
+          </div>
+        </div>
+        <label style="margin-top:14px">УРОВЕНЬ КАТАНИЯ</label>
+        <div id="levels"></div>
+        <div class="hint">
+          уровень <em>1</em> — «для удовольствия»: 1 день катания ·
+          <em>2</em> — средний: 2 дня ·
+          <em>3</em> — горнолыжник: все дни кроме заезда/выезда.
+          Дети: детский ски-пасс, аквапарк 1 900 ₽, питание −25%.
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn" id="calc">Рассчитать план</button>
+        <button class="btn ghost" id="share" type="button" title="Скопировать ссылку с параметрами расчёта">Скопировать ссылку</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="out"></div>
+
+  <!-- ==================== СПРАВОЧНИК ЦЕН ==================== -->
+  <div class="panel">
+    <div class="ph">Справочник цен · зима 2026/27</div>
+    <div class="pb">
+
+      <table>
+        <tr><th>СКИ-ПАССЫ (взрослый)</th><th>Газпром<br>Лаура+Альпика</th><th>Курорт<br>Красная Поляна</th><th>Роза Хутор</th><th>Единый<br>3 курорта</th></tr>
+        <tr><td>1 день, низкий сезон 25/26</td><td class="n">3 600 ₽</td><td class="n">3 900 ₽</td><td class="n">5 190 ₽</td><td class="n">5 800 ₽</td></tr>
+        <tr><td>1 день, новогодние праздники</td><td class="n">5 100 ₽</td><td class="n">5 250 ₽</td><td class="n">6 350 ₽</td><td class="n">7 000 ₽</td></tr>
+        <tr><td>2 дня (низкий)</td><td class="n">6 100 ₽</td><td class="n">7 400 ₽</td><td class="n">9 900 ₽</td><td class="n">10 900 ₽</td></tr>
+        <tr><td>3 дня (низкий)</td><td class="n">9 150 ₽</td><td class="n">10 500 ₽</td><td class="n">14 000 ₽</td><td class="n">15 400 ₽</td></tr>
+        <tr><td>5 дней (низкий)</td><td class="n">15 200 ₽</td><td class="n">16 600 ₽</td><td class="n">22 800 ₽</td><td class="n">25 100 ₽</td></tr>
+        <tr><td>детский 7–14 лет, 1 день</td><td class="n">2 050 ₽</td><td class="n">2 300 ₽</td><td class="n">≈50% взр.</td><td class="n">2 900 ₽</td></tr>
+      </table>
+      <div class="note">Роза Хутор продаёт ски-пассы с открытой датой от 2 до 7 дней (периоды «Базовый» / «Высокий» / «Все сезоны»); ранние продажи — скидка до 25% до конца октября.</div>
+
+      <table style="margin-top:16px">
+        <tr><th>ЖИЛЬЁ (номер / 2 чел.)</th><th>Ориентир за ночь</th><th>Примеры</th></tr>
+        <tr><td>Эконом — посёлок / апартаменты</td><td class="n">4 500 ₽</td><td>апартаменты КП 540/960 — от 3 825 ₽; Эсто-Садок от 3 500 ₽</td></tr>
+        <tr><td>Комфорт — отель на курорте</td><td class="n">9 500 ₽</td><td>Новотель Фит — от 5 200 ₽; Панорама Mercure — от 8 373 ₽; Долина 960 — от 11 650 ₽</td></tr>
+        <tr><td>Премиум — 5*</td><td class="n">17 000 ₽</td><td>Марриотт — от 13 515 ₽; Риксос — от 21 250 ₽; ср. чек Роза Хутор ≈7 300–7 600 ₽/чел</td></tr>
+      </table>
+
+      <table style="margin-top:16px">
+        <tr><th>ЕДА (на человека)</th><th>Завтрак</th><th>Обед</th><th>Ужин</th><th>Примеры</th></tr>
+        <tr><td>Маркет / своя кухня</td><td class="n">≈350 ₽</td><td class="n">≈300 ₽ (с собой)</td><td class="n">≈450 ₽</td><td>«Перекрёсток», «Золотая Нива», пекарни (после 20:00 −50%)</td></tr>
+        <tr><td>Столовая / фастфуд</td><td class="n">≈400 ₽</td><td class="n">≈700 ₽</td><td class="n">≈800 ₽</td><td>Столовая «540»: 600–900 ₽ обед; «Столовая 28»: 500–1 000 ₽; комбо-обеды фудкортов ≈700 ₽; хот-дог 300 ₽, бургер/пицца 500 ₽</td></tr>
+        <tr><td>Кафе среднего уровня</td><td class="n">≈500 ₽</td><td class="n">≈700 ₽</td><td class="n">≈1 300 ₽</td><td>кафе посёлка со средним чеком 500–1 000 ₽ (Яндекс Гид)</td></tr>
+        <tr><td>Рестораны</td><td class="n">≈700 ₽</td><td class="n">≈1 500 ₽</td><td class="n">≈2 500 ₽</td><td>средний чек ресторанов Поляны — 1 000–3 000 ₽/чел; на верхних станциях дороже</td></tr>
+      </table>
+
+      <table style="margin-top:16px">
+        <tr><th>АКВАПАРК «ГАЛАКТИКА» (Газпром)</th><th>Взрослый</th><th>Детский 5–9</th></tr>
+        <tr><td>3 часа</td><td class="n">2 900 ₽</td><td class="n">1 900 ₽</td></tr>
+        <tr><td>утренний тариф 3 ч (продажа 9:00–10:00)</td><td class="n">2 200 ₽</td><td class="n">1 500 ₽</td></tr>
+        <tr><td>вечерний 2 ч (18:30–20:00)</td><td class="n">1 900 ₽</td><td class="n">1 400 ₽</td></tr>
+        <tr><td>весь день</td><td class="n">3 500 ₽</td><td class="n">2 500 ₽</td></tr>
+      </table>
+
+      <table style="margin-top:16px">
+        <tr><th>ЗАНЯТИЯ И РАЗВЛЕЧЕНИЯ (на человека)</th><th>Цена</th></tr>
+        <tr><td>Музей</td><td class="n">400 ₽</td></tr>
+        <tr><td>СПА — термы, хамам</td><td class="n">2 000 ₽</td></tr>
+        <tr><td>Вечерний ски-пасс (катание вечером)</td><td class="n">2 800 ₽</td></tr>
+        <tr><td>Кино</td><td class="n">800 ₽</td></tr>
+        <tr><td>Прогулка по курорту</td><td class="n">бесплатно</td></tr>
+        <tr><td>Музей современного искусства</td><td class="n">бесплатно</td></tr>
+        <tr><td>Родельбан (спуск на горных санях)</td><td class="n">2 000 ₽</td></tr>
+      </table>
+
+      <table style="margin-top:16px">
+        <tr><th>ПРОЧЕЕ</th><th>Цена</th></tr>
+        <tr><td>Прокат комплекта (лыжи/борд + ботинки)</td><td class="n">999 ₽ (посёлок) … 2 399 ₽ (у подъёмника) / сутки</td></tr>
+        <tr><td>Инструктор (группа / индивид.)</td><td class="n">4 500 ₽ / 5 000 ₽ за занятие</td></tr>
+        <tr><td>Прогулочный билет на канатку</td><td class="n">1 500 ₽ (КП 960) … 2 950 ₽ (Роза Хутор)</td></tr>
+        <tr><td>«Ласточка» до Красной Поляны</td><td class="n">≈300 ₽</td></tr>
+      </table>
+
+      <div class="src">
+        источники (сверка: октябрь–декабрь 2026): rosakhutor.ru/ski-pass · krasnayapolyanaresort.ru/ski-pass и /hotels ·
+        polyanaski.ru (Газпром Поляна, аквапарк «Галактика») · ridertrip.ru (сравнение ски-пассов 25/26, сверка 09.10.2026) ·
+        travelbelka.ru (аквапарк, авг 2026) · mirturbilet.ru / travel.yandex.ru (еда). Цены сезона 2025/26 и предпродажи 2026/27;
+        дневные тарифы 26/27 курорты публикуют к открытию склонов. Не является офертой.
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">Все расчёты выполняются локально в браузере · цены не являются публичной офертой</div>
+</div>
+
+<script>
+"use strict";
+/* ================= ДАННЫЕ (₽, взрослый, сезон 2025/26 + предпродажа 2026/27) ================= */
+const RESORTS = [
+  { id:"gaz",  name:"Газпром Поляна (Лаура + Альпика)", short:"Газпром", rank:1,
+    day:{low:3600, ny:5100}, multi:{low:{2:6100,3:9150,4:12200,5:15200,6:18250,7:21300}}, nyK:5100/3600 },
+  { id:"kp",   name:"Курорт Красная Поляна (540/960)",  short:"Кр. Поляна", rank:2,
+    day:{low:3900, ny:5250}, multi:{low:{2:7400,3:10500,4:13550,5:16600,6:19600,7:22600}}, nyK:5250/3900 },
+  { id:"rosa", name:"Роза Хутор", short:"Роза Хутор", rank:3,
+    day:{low:5190, ny:6350}, multi:{low:{2:9900,3:14000,4:18700,5:22800,6:26500,7:29100},
+                                  ny:{2:12900,3:18400,4:24500,5:29900,6:34700,7:38100}} }
+];
+/* «ny» у Розы = тариф «Все сезоны» (он покрывает праздники). Для Газпрома и КП многодневные
+   праздничные тарифы масштабируются дневным коэффициентом — отмечено как оценка. */
+
+const HOTELS = [
+  { id:"eco", name:"Эконом — апартаменты / посёлок",  night:4500,  desc:"апартаменты с кухней, гостевые дома Эсто-Садка (от 3 500–3 825 ₽)" },
+  { id:"mid", name:"Комфорт — отель на курорте",       night:9500,  desc:"Новотель Фит (5 200), Панорама Mercure (8 373), Долина 960 (11 650)" },
+  { id:"lux", name:"Премиум — отель 5*",               night:17000, desc:"Марриотт (13 515), Риксос (21 250), Мовенпик" }
+];
+const FOOD = [
+  { id:"market", name:"Маркет / своя кухня",  perDay:1100, desc:"завтрак, обед (с собой) и ужин из супермаркета — апартаменты с кухней",
+    slots:{ b:["свой завтрак из супермаркета",350], l:["перекус с собой (бутерброды, чай)",300], d:["ужин — готовая еда из супермаркета",450] } },
+  { id:"canteen",name:"Столовые / фастфуд",   perDay:1900, desc:"завтрак в пекарне, обед и ужин в столовых — «Столовая 540», «Столовая 28», фудкорты",
+    slots:{ b:["завтрак — пекарня / супермаркет",400], l:["обед — столовая у подъёмника («540», «Столовая 28»)",700], d:["ужин — столовая / фудкорт",800] } },
+  { id:"cafe",   name:"Кафе среднего уровня", perDay:2500, desc:"завтрак в кафе посёлка, обед в столовой на горе, ужин в кафе",
+    slots:{ b:["завтрак — кафе посёлка",500], l:["обед — столовая на горе",700], d:["ужин — кафе",1300] } },
+  { id:"rest",   name:"Рестораны",            perDay:4700, desc:"завтрак в кафе/отеле, обед и ужин в ресторанах — средний чек Поляны 1 000–3 000 ₽",
+    slots:{ b:["завтрак — кафе / отель",700], l:["обед — ресторан на горе",1500], d:["ужин — ресторан",2500] } }
+];
+const AQUA_ADULT   = 2900;   // 3 часа, взрослый
+const RENT_PER_DAY = 1300;   // среднее между 999 (посёлок) и 2399 (у подъёмника)
+const BUFFER_RATE  = 0.08;   // резерв: такси, страховка, обед на горе
+
+/* ================= УТИЛИТЫ ================= */
+const fmt = n => Math.round(n).toLocaleString("ru-RU") + " ₽";
+/* полоска загрузки бюджета (анимация ширины после вставки) */
+function bar(ratio, label){
+  const pct = Math.max(0, Math.min(100, ratio*100));
+  const cls = pct>95 ? "bad" : pct>78 ? "warn" : "";
+  return `<div class="barwrap"><div class="barfill ${cls}" data-w="${pct}" style="width:0"></div></div>
+    <div class="barlabel"><span>${label||""}</span><span>${Math.round(pct)}%</span></div>`;
+}
+/* каскадное появление панелей */
+let pIdx = 0;
+const st = () => ` style="animation-delay:${(pIdx++*0.08).toFixed(2)}s"`;
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+/* ски-пасс на d дней по курорту (isChild — детский тариф 7–14 лет) */
+function passPrice(r, d, season, isChild){
+  if(d<=0) return 0;
+  let p0;
+  if(d===1){ p0 = r.day[season]; }
+  else {
+    const tbl = r.multi[season] || r.multi.low;
+    if(tbl[d]) p0 = tbl[d];
+    else { // больше 7 дней: 7-дневный + дневные
+      const base = tbl[7] ?? Object.values(tbl).slice(-1)[0];
+      const per  = r.day[season]*0.8;
+      p0 = base + (d-7)*per;
+    }
+    if(season==="ny" && !r.multi.ny) p0 *= r.nyK; // оценка для праздников
+  }
+  let p = p0;
+  if(isChild) p *= (CHILD_PASS_K[r.id] || 0.55); // детский тариф
+  return Math.round(p/50)*50;
+}
+const skiDaysByLevel = (lvl, days) =>
+  lvl===1 ? 1 : lvl===2 ? 2 : Math.max(2, days-1);
+
+/* ================= СОСТАВ ГРУППЫ ================= */
+/* до 4 взрослых (15+) + до 4 детей (7–14, детские тарифы) */
+const AQUA_CHILD = 1900;      // аквапарк, ребёнок 5–9 лет
+const CHILD_PASS_K = { gaz:2050/3600, kp:2300/3900, rosa:0.5 }; // детский ски-пасс к взрослому
+const CHILD_FOOD_K = 0.75;    // питание ребёнка
+
+let adults = 2, children = 0;
+const levelsA = [], levelsC = [];
+const clampN = (v,a,b) => Math.max(a, Math.min(b, v));
+
+function renderPersons(){
+  adults   = clampN(adults, 1, 4);
+  children = clampN(children, 0, 4);
+  $("adCount").textContent = adults;
+  $("chCount").textContent = children;
+  while(levelsA.length < adults) levelsA.push(2);
+  levelsA.length = adults;
+  while(levelsC.length < children) levelsC.push(2);
+  levelsC.length = children;
+
+  const box = $("levels"); box.innerHTML = "";
+  const mkRows = (arr, prefix) => arr.forEach((lv,i)=>{
+    const w = document.createElement("div");
+    w.style.marginBottom = "6px";
+    w.innerHTML = `<label>${prefix} ${i+1}</label>
+      <div class="lvl" data-k="${prefix}" data-i="${i}">
+        ${[1,2,3].map(v=>`<button type="button" class="${lv===v?"on":""}" data-v="${v}">${v}</button>`).join("")}
+      </div>`;
+    box.appendChild(w);
+  });
+  mkRows(levelsA, "взрослый");
+  mkRows(levelsC, "ребёнок");
+
+  box.querySelectorAll(".lvl").forEach(g=>{
+    g.addEventListener("click", e=>{
+      const b = e.target.closest("button"); if(!b) return;
+      const arr = g.dataset.k === "ребёнок" ? levelsC : levelsA;
+      arr[+g.dataset.i] = +b.dataset.v;
+      g.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x===b));
+    });
+  });
+}
+document.querySelectorAll("[data-step]").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const k = b.dataset.step;
+    if(k==="adPlus")   adults = clampN(adults+1, 1, 4);
+    if(k==="adMinus")  adults = clampN(adults-1, 1, 4);
+    if(k==="chPlus")   children = clampN(children+1, 0, 4);
+    if(k==="chMinus")  children = clampN(children-1, 0, 4);
+    renderPersons();
+  });
+});
+renderPersons();
+
+/* «живу здесь»: поля жилья гаснут и не влияют на расчёт */
+function homeToggle(){
+  const on = $("home").checked;
+  $("hotelName").disabled = on;
+  $("hotelPrice").disabled = on;
+  const f = $("hotelFields");
+  f.style.opacity = on ? .45 : 1;
+  f.style.pointerEvents = on ? "none" : "";
+}
+$("home").addEventListener("change", homeToggle);
+homeToggle();
+
+/* дата заезда → сезон. Высокие тарифы действуют в новогодние праздники (~25.12–10.01). */
+function detectSeason(arrival){
+  if(!arrival) return "low";
+  const m = arrival.getMonth(), d = arrival.getDate();
+  return (m===11 && d>=25) || (m===0 && d<=10) ? "ny" : "low";
+}
+const MONTHS = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+const fmtDate = dt => `${dt.getDate()} ${MONTHS[dt.getMonth()]} ${dt.getFullYear()}`;
+const addDays = (dt,n) => { const x = new Date(dt); x.setDate(x.getDate()+n); return x; };
+
+/* ================= РАСЧЁТ ================= */
+function computeCombo(resort, hotel, food, inp){
+  const D = inp.days;
+  const total = inp.adults + inp.children;
+  const rooms = Math.ceil(total/2);
+  /* ски-пассы: взрослый/детский тариф по каждому */
+  const skiCost  = inp.people.reduce((s,p)=> s + passPrice(resort, p.days, inp.season, p.child), 0);
+  /* своё жильё: цена введена сразу за весь срок; типовые — за номер/ночь; «живу здесь» — 0 */
+  const lodge    = hotel.id==="home" ? 0
+    : hotel.fixedTotal != null
+    ? hotel.fixedTotal
+    : hotel.night * rooms * inp.nights;
+  const foodCost = Math.round(food.perDay * (inp.adults + CHILD_FOOD_K*inp.children) * D);
+  const rentCost = inp.rent ? RENT_PER_DAY * inp.people.reduce((s,p)=>s+p.days,0) : 0;
+  const aquaCost = inp.aqua ? AQUA_ADULT*inp.adults + AQUA_CHILD*inp.children : 0;
+  const sub = skiCost + lodge + foodCost + rentCost + aquaCost;
+  const buffer = Math.round(sub * BUFFER_RATE / 100) * 100;
+  const nightEff = hotel.id==="home" ? 0
+    : hotel.fixedTotal != null ? hotel.fixedTotal / inp.nights : hotel.night;
+  const comfort = resort.rank + nightEff/1000*0.5 + food.perDay/1000
+    + (hotel.id==="custom" ? 12 : 0); // своё жильё — приоритет пользователя, если влезает в бюджет
+  return {resort, hotel, food, skiCost, lodge, foodCost, rentCost, aquaCost, buffer, total: sub+buffer, comfort};
+}
+
+function buildOutput(){
+  const arrivalRaw = $("arrival").value;
+  const departRaw  = $("depart").value;
+  const arrival = arrivalRaw ? new Date(arrivalRaw + "T12:00:00") : null;
+  const depart  = departRaw  ? new Date(departRaw  + "T12:00:00") : null;
+  const arrivalOk = arrival && !isNaN(arrival);
+  const departOk  = depart && !isNaN(depart);
+  let seasonSel = $("season").value;
+  let seasonAuto = false;
+  if(seasonSel === "auto"){
+    seasonSel = detectSeason(arrivalOk ? arrival : null);
+    seasonAuto = true;
+  }
+  if(seasonSel !== "low" && seasonSel !== "ny"){ seasonSel = "low"; } // защита от пустого значения
+
+  /* дни и ночи считаются из дат: день заезда и день выезда — оба на месте */
+  let days = 0, nights = 0, clamped = false;
+  if(arrivalOk && departOk){
+    const diff = Math.round((depart - arrival) / 86400000);
+    days = diff + 1;
+    nights = diff;
+    if(days > 14){ days = 14; nights = 13; clamped = true; }
+  }
+  const datesValid = arrivalOk && departOk && days >= 2 && nights >= 1;
+
+  const inp = {
+    budget:+$("budget").value,
+    adults, children,
+    days, nights, season:seasonSel, rent:$("rent").checked, aqua:$("aqua").checked,
+    home:$("home").checked,
+    arrival: arrivalOk ? arrival : null, depart: departOk ? depart : null, seasonAuto, clamped,
+    people:[
+      ...levelsA.map((l,i)=>({days:skiDaysByLevel(l, days), child:false, lvl:l, label:"взр."+(i+1)})),
+      ...levelsC.map((l,i)=>({days:skiDaysByLevel(l, days), child:true,  lvl:l, label:"дет."+(i+1)}))
+    ]
+  };
+
+  if(!datesValid){
+    $("out").innerHTML = `<div class="panel"${st()}><div class="ph">Ошибка дат</div><div class="pb">
+      <div class="msg bad">${!arrivalOk || !departOk
+        ? "заполните обе даты — дата заезда и дата выезда."
+        : "дата выезда должна быть минимум на день позже даты заезда (в поездке должно быть хотя бы 2 дня)."}</div>
+    </div></div>`;
+    afterRender();
+    return;
+  }
+
+  /* жильё: типовые тарифы + своё жильё от пользователя; «живу здесь» — без жилья */
+  const customName  = $("hotelName").value.trim();
+  const customPrice = +$("hotelPrice").value || 0;
+  let hotels;
+  if(inp.home){
+    hotels = [{ id:"home", name:"Жильё не нужно — живу здесь", night:0, desc:"отмечено «живу здесь» — стоимость проживания не учитывается" }];
+  } else {
+    hotels = HOTELS.slice();
+    if(customPrice > 0){
+      hotels.push({ id:"custom", name:`Своё жильё — ${customName || "по указанной цене"}`,
+        night:customPrice, fixedTotal:customPrice,
+        desc:`задано пользователем: ${customName || "без названия"}, ${fmt(customPrice)} за всё жильё (${inp.nights} ноч.) ≈ ${fmt(customPrice/inp.nights)} за ночь` });
+    }
+  }
+
+  const skiDays = inp.people.map(p=>p.days);
+  const maxSki = Math.max(...skiDays);
+
+  const combos = [];
+  for(const r of RESORTS) for(const h of hotels) for(const f of FOOD)
+    combos.push(computeCombo(r,h,f,inp));
+  combos.sort((a,b)=> b.comfort - a.comfort);
+
+  const best = combos.find(c=>c.total<=inp.budget);
+  const min  = combos.slice().sort((a,b)=>a.total-b.total)[0]; // самый дешёвый вариант из всех
+
+  let html = "";
+
+  /* --- эхо ввода --- */
+  pIdx = 0;
+  html += `<div class="panel"${st()}><div class="ph">Входные данные</div><div class="pb">
+    <div class="kv"><span>бюджет</span><span class="v">${fmt(inp.budget)}</span></div>
+    <div class="kv"><span>даты</span><span class="v">${fmtDate(inp.arrival)} → ${fmtDate(inp.depart)} · ${inp.days} дн на месте / ${inp.nights} ноч.</span></div>
+    ${inp.clamped?`<div class="kv"><span>ограничение</span><span class="v warn">срок укорочен до 14 дней (максимум калькулятора)</span></div>`:""}
+    <div class="kv"><span>сезон</span><span class="v">${inp.season==="ny"?"высокий / новогодние праздники":"низкий"}${inp.seasonAuto?" · определён по дате":" · выбран вручную"}</span></div>
+    <div class="kv"><span>состав</span><span class="v">${inp.adults} взр · ${inp.children} дет · ${inp.adults+inp.children} чел всего</span></div>
+    <div class="kv"><span>уровни катания → дней ски-пасса</span><span class="v">${inp.people.map(p=>`${p.label}: ур.${p.lvl}→${p.days}д`).join(" · ")}</span></div>
+    <div class="kv"><span>опции</span><span class="v">${inp.rent?"прокат ✓":"без проката"} · ${inp.aqua?"аквапарк ✓":"без аквапарка"}${inp.home?" · живу здесь ✓":""}</span></div>
+    <div class="kv"><span>макс. ски-пасс для покупки</span><span class="v">${maxSki} дн</span></div>
+  </div></div>`;
+
+  if(!best){
+    html += `<div class="panel"${st()}><div class="ph">Результат</div><div class="pb">
+      <div class="msg bad">Бюджета недостаточно даже для минимального плана.</div>
+      <div class="kv" style="margin-top:8px"><span>минимальный вариант: ${min.resort.short} · ${esc(min.hotel.name.split("—")[0].trim()).toLowerCase()} · ${esc(min.food.name.toLowerCase())}</span><span class="v neg">${fmt(min.total)}</span></div>
+      <div class="kv"><span>не хватает</span><span class="v neg">${fmt(min.total-inp.budget)}</span></div>
+      ${bar(min.total/inp.budget, "требуемый минимум против бюджета")}
+      <div class="note">как уложиться: ${inp.home?"":"отметить «живу здесь», если жильё не требуется, "}перенести поездку на низкий сезон (ски-пассы −25…30%), ${inp.days>3?"сократить до 3 дней, ":""}снять апартаменты с кухней (от 3 500 ₽) и готовить самим,${inp.aqua?" пойти в аквапарк по утреннему тарифу (2 200 ₽) или отказаться, ":""}${inp.rent?"брать прокат в посёлке (999 ₽ вместо 2 399 ₽ у подъёмника), ":""}${inp.aqua||inp.rent?"":"· "}покупать ски-пассы в предпродаже со скидкой до 25%.</div>
+    </div></div>`;
+  } else {
+    const c = best;
+    const rest = inp.budget - c.total;
+    html += `<div class="panel"${st()}><div class="ph">Лучший план</div><div class="pb">
+      <div class="msg ok">Лучший план: ${c.resort.name} · ${esc(c.hotel.name.split("—")[0].trim())} · ${esc(c.food.name.toLowerCase())}</div>
+
+      <div class="kv" style="margin-top:10px"><span>ски-пассы (${skiDays.join("+")} дн = ${skiDays.reduce((a,b)=>a+b,0)} дн катания${inp.children?" · детский тариф у детей":""})</span><span class="v">${fmt(c.skiCost)}</span></div>
+      ${c.hotel.id==="home"
+        ? `<div class="kv"><span>жильё: не требуется — отмечено «живу здесь»</span><span class="v">0 ₽</span></div>`
+        : `<div class="kv"><span>жильё: ${c.hotel.name.split("—")[1]?esc(c.hotel.name.split("—")[1].trim()):esc(c.hotel.name)}${c.hotel.fixedTotal!=null?" — цена за весь срок":` · ${Math.ceil((inp.adults+inp.children)/2)} ном. × ${inp.nights} ноч.`}</span><span class="v">${fmt(c.lodge)}</span></div>`}
+      <div class="kv"><span>питание: ${esc(c.food.name.toLowerCase())} · ${inp.adults} взр${inp.children?" + "+inp.children+" дет (−25%)":""} × ${inp.days} дн</span><span class="v">${fmt(c.foodCost)}</span></div>
+      ${inp.rent? `<div class="kv"><span>прокат: ${skiDays.reduce((a,b)=>a+b,0)} чел-дней × ${fmt(RENT_PER_DAY)}</span><span class="v">${fmt(c.rentCost)}</span></div>`:""}
+      ${inp.aqua? `<div class="kv"><span>аквапарк «Галактика» (3 ч): ${inp.adults} взр × ${fmt(AQUA_ADULT)}${inp.children?` + ${inp.children} дет × ${fmt(AQUA_CHILD)}`:""}</span><span class="v">${fmt(c.aquaCost)}</span></div>`:""}
+      <div class="kv"><span>резерв ~8% (такси, страховка, обеды на горе)</span><span class="v">${fmt(c.buffer)}</span></div>
+      <div class="kv total"><span>ИТОГО</span><span class="v sum" data-t="${c.total}">${fmt(0)}</span></div>
+      <div class="kv"><span>остаток бюджета</span><span class="v ${rest>=inp.budget*0.1?"ok":rest>=0?"warn":"neg"}">${fmt(rest)}</span></div>
+      ${bar(c.total/inp.budget, `использовано бюджета: ${Math.round(c.total/inp.budget*100)}% из ${fmt(inp.budget)}`)}
+      <div class="note">${esc(c.hotel.desc)} · ${esc(c.food.desc)}${inp.home?"":` Ночей на человека ≈ ${fmt(c.lodge/(inp.adults+inp.children))}.`}</div>
+    </div></div>`;
+
+    /* сравнение курортов */
+    html += `<div class="panel"${st()}><div class="ph">Сравнение курортов</div><div class="pb">
+      <table><tr><th>Курорт</th><th>Ски-пассы</th><th>Итого с жильём, едой и опциями</th><th>Комментарий</th></tr>`;
+    for(const r of RESORTS){
+      const cc = computeCombo(r, c.hotel, c.food, inp);
+      const mark = cc.total<=inp.budget ? (r.id===c.resort.id?"best":"") : "neg";
+      html += `<tr class="${r.id===c.resort.id?"hl":""}"><td>${r.name}</td>
+        <td class="n">${fmt(cc.skiCost)}</td>
+        <td class="n ${mark}">${fmt(cc.total)}${cc.total<=inp.budget?" ✓":" ✗"}</td>
+        <td class="dim">${r.rank===1?"самые дешёвые ски-пассы, вечером катает «Лаура» до 22:50; рядом аквапарк":r.rank===2?"золотая середина; апартаменты от 3 825 ₽; столовая «540»":"самая большая зона катания (48 км трасс), самые дорогие билеты"}</td></tr>`;
+    }
+    html += `</table></div></div>`;
+
+    /* альтернативы */
+    const alts = combos.filter(x=>x.total<=inp.budget && x!==c).slice(0,4);
+    if(alts.length){
+      html += `<div class="panel"${st()}><div class="ph">Альтернативы в бюджете</div><div class="pb"><div class="plan-pick">`;
+      alts.forEach(a=>{
+        html += `<div class="pick"><span class="t">${a.resort.short} · ${esc(a.hotel.name.split("—")[0].trim())} · ${esc(a.food.name.toLowerCase())}</span>
+          <div class="d">${fmt(a.total)} — экономия ${fmt(c.total-a.total)} к выбранному плану</div></div>`;
+      });
+      html += `</div><div class="note">варианты отсортированы по уровню комфорта — можно взять дешевле и потратить остаток на СПА и рестораны.</div></div></div>`;
+    }
+
+    /* --- маршрут по дням: утро / день / вечер, с ценами --- */
+    const WALK = {
+      gaz:{ name:"прогулочный подъём «Лаура»", a:2500, c:1500 },
+      kp:{  name:"прогулка на панораму 540 → 960", a:2950, c:1800 },
+      rosa:{ name:"прогулка «Путь к вершинам» (2 320 м)", a:2950, c:1800 }
+    };
+    const walk = WALK[c.resort.id];
+    const fs = c.food.slots;
+    const eaters = inp.adults + CHILD_FOOD_K*inp.children; // питающихся «взрослых эквивалентов»
+    const meal = key => {
+      const [name, price] = fs[key];
+      const cost = Math.round(eaters * price / 10) * 10;
+      return {name, cost};
+    };
+    const q = inp.people.map(p=>({...p, walked:false}));
+    /* занятия на свободные слоты: цены на человека, 0 — бесплатно */
+    const ACTS = [
+      { name:"поход в музей", a:400, c:400 },
+      { name:"СПА — термы и хамам", a:2000, c:2000 },
+      { name:"кино", a:800, c:800 },
+      { name:"прогулка по курорту и набережной", a:0, c:0 },
+      { name:"музей современного искусства", a:0, c:0 },
+      { name:"родельбан — спуск на горных санях", a:2000, c:2000 }
+    ];
+    let actIdx = 0;
+    const nextAct = () => ACTS[actIdx++ % ACTS.length];
+    const actCost = (act, ppl) => ppl.reduce((s,p)=> s + (p.child ? act.c : act.a), 0);
+    let itin = "", routeTotal = 0;
+
+    for(let day=1; day<=inp.days; day++){
+      const skiToday = [], restToday = [];
+      q.forEach(p=>{ p.paid = false; }); // не больше одной платной активности на человека в день
+      q.forEach(p=>{
+        if(p.days>0 && day>1){ p.days--; skiToday.push(p); } else restToday.push(p);
+      });
+      const rows = [];
+      let dayTotal = 0;
+
+      const row = (when, who, what, cost, note) => {
+        dayTotal += cost;
+        rows.push(`<div class="srow"><span class="sw">${when||""}</span><span class="sx">${who? `<b>${esc(who)}</b> — `:""}${esc(what)}${note? ` <i>${note}</i>`:""}</span><span class="sp">${fmt(cost)}</span></div>`);
+      };
+      const mealRow = (key, when) => {
+        const m = meal(key);
+        row(when, "все", m.name, m.cost, "питание");
+      };
+
+      /* --- утро --- */
+      const freeRest = [];
+      if(day===1){
+        row("Утро", "все", "дорога, заезд на курорт", 0, "бесплатно");
+      } else if(skiToday.length){
+        row("Утро", skiToday.map(p=>p.label).join(", "),
+          `катание: трассы по уровню${inp.season==="ny"?" (к 9:00 к подъёмникам, в праздники очереди)":""}`,
+          0, "0 ₽ — по ски-пассу");
+      }
+      restToday.forEach(p=>{
+        if(day>1 && !p.walked){
+          p.walked = true; p.paid = true;
+          const wp = p.child ? walk.c : walk.a;
+          row("Утро", p.label, walk.name, wp, "оплачивается на месте");
+        } else if(day>1){
+          freeRest.push(p);
+        }
+      });
+      if(freeRest.length){
+        const act = nextAct();
+        const cost = actCost(act, freeRest);
+        row("Утро", freeRest.map(p=>p.label).join(", "), act.name, cost,
+            cost ? "оплачивается на месте" : "бесплатно");
+        if(cost) freeRest.forEach(p=>p.paid=true);
+      }
+      mealRow("b", skiToday.length ? "" : "Утро");
+
+      /* --- день --- */
+      mealRow("l", "День");
+      if(skiToday.length) row("", skiToday.map(p=>p.label).join(", "), "катание — вторая половина дня", 0, "по ски-пассу");
+      restToday.forEach(p=>{ if(day>1) row("", p.label, "прогулка, мастер-классы, променад", 0, "бесплатно"); });
+
+      /* --- вечер --- */
+      if(day===1 && inp.aqua){
+        const ac = AQUA_ADULT*inp.adults + AQUA_CHILD*inp.children;
+        row("Вечер", "все", "аквапарк «Галактика»: бассейны, горки, сауна", ac,
+            `${fmt(AQUA_ADULT)} взр / ${fmt(AQUA_CHILD)} дет · в смете`);
+        q.forEach(p=>p.paid=true);
+      } else if(day===1){
+        row("Вечер", "все", "вечерняя прогулка по курорту", 0, "бесплатно");
+      } else if(day===inp.days){
+        row("Вечер", "все", "сборы и выезд", 0, "бесплатно");
+      } else if(skiToday.length && restToday.length){
+        const passPpl = restToday.filter(p=>!p.paid);
+        const busyRest = restToday.filter(p=>p.paid);
+        if(passPpl.length){
+          const ec = 2800*passPpl.length;
+          row("Вечер", passPpl.map(p=>p.label).join(", "),
+              "вечерний ски-пасс — вечернее катание (на «Лауре» до 22:50)", ec,
+              "2 800 ₽/чел · оплачивается на месте");
+          passPpl.forEach(p=>p.paid=true);
+        }
+        if(busyRest.length){
+          row("", busyRest.map(p=>p.label).join(", "), "спокойный вечер — отдых", 0, "бесплатно");
+        }
+        row("", skiToday.map(p=>p.label).join(", "), "свободный вечер — отдых после катания", 0, "бесплатно");
+      } else {
+        const act = nextAct();
+        const elig = q.filter(p=>!p.paid);
+        const cost = actCost(act, elig);
+        if(elig.length){
+          row("Вечер", elig.map(p=>p.label).join(", "), act.name, cost,
+              cost ? "оплачивается на месте" : "бесплатно");
+          if(cost) elig.forEach(p=>p.paid=true);
+        }
+        const busy = q.filter(p=>p.paid);
+        if(busy.length){
+          row("", busy.map(p=>p.label).join(", "), "спокойный вечер — отдых", 0, "бесплатно");
+        }
+      }
+      mealRow("d", "");
+      if(day===inp.days) row("", "", "выезд", 0, "");
+
+      routeTotal += dayTotal;
+      itin += `<div class="iday"><span class="dnum ${skiToday.length?"":"rest"}">ДЕНЬ ${day}</span><span class="ibody">${rows.join("")}<div class="srow dsum"><span class="sw"></span><span class="sx">итого за день</span><span class="sp">${fmt(dayTotal)}</span></div></span></div>`;
+    }
+    html += `<div class="panel"${st()}><div class="ph">Маршрут по дням</div><div class="pb"><div class="itin">${itin}</div>
+      <div class="kv total"><span>Сумма по маршруту (питание и активности)</span><span class="v">${fmt(routeTotal)}</span></div>
+      <div class="note">ски-пассы в дни катания стоят 0 ₽ — они уже в смете выше. Прогулочные подъёмы, музей, СПА, кино, родельбан и вечерний ски-пасс оплачиваются на месте — их стоимость уже учтена в «итого за день». Лайфхак: в аквапарке утренний тариф 2 200 ₽ и вечерний (2 ч) 1 900 ₽ дешевле дневных.
+      Новичкам (ур.1) стоит взять 1–2 занятия с инструктором: 4 500 ₽ группа / 5 000 ₽ индивид.</div>
+    </div></div>`;
+  }
+
+  /* всегда: как читать цифры */
+  html += `<div class="panel"${st()}><div class="ph">Как считается</div><div class="pb">
+    <div class="logic">· каждому гарантирован <b>минимум 1 день катания</b> (ур.1 → 1 дн, ур.2 → 2 дн, ур.3 → все дни кроме заезда/выезда)
+· до <b>4 взрослых (15+)</b> и <b>4 детей (7–14)</b>; дети — по детскому ски-пассу, аквапарк 1 900 ₽, питание −25%
+· ски-пассы покупаются <b>многодневными</b> на каждого (2–7 дн дешевле дневных) — расчёт по тарифам с открытой датой
+· перебираются все ${RESORTS.length*hotels.length*FOOD.length} комбинаций «курорт × жильё × питание»${customPrice>0?" (включая ваше жильё)":""} и берётся <b>самая комфортная из доступных по бюджету</b>
+· в бюджет уже включён резерв ~8% на такси, страховку и обеды на горе
+· кнопка «Скопировать ссылку» сохраняет все параметры в адрес страницы — отправьте её, чтобы показать этот же расчёт другому человеку</div>
+  </div></div>`;
+
+  $("out").innerHTML = html;
+  afterRender();
+}
+
+/* после вставки: заполнение полосок и счётчик ИТОГО */
+function afterRender(){
+  requestAnimationFrame(()=>{
+    $("out").querySelectorAll(".barfill").forEach(b=> b.style.width = b.dataset.w + "%");
+    $("out").querySelectorAll("[data-t]").forEach(el=>{
+      const target = +el.dataset.t, t0 = performance.now();
+      const tick = t => {
+        const k = Math.min(1, (t-t0)/700);
+        el.textContent = fmt(target * (1-Math.pow(1-k,3)));
+        if(k<1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+  });
+}
+/* ================= ССЫЛКА С ПАРАМЕТРАМИ (шаринг расчёта) ================= */
+function paramsFromForm(){
+  const p = new URLSearchParams();
+  if($("budget").value) p.set("b", $("budget").value);
+  if($("arrival").value) p.set("a", $("arrival").value);
+  if($("depart").value)  p.set("d", $("depart").value);
+  p.set("s", $("season").value);
+  p.set("r", $("rent").checked ? "1" : "0");
+  p.set("q", $("aqua").checked ? "1" : "0");
+  p.set("h", $("home").checked ? "1" : "0");
+  p.set("ad", String(adults));
+  p.set("ch", String(children));
+  p.set("la", levelsA.join(","));
+  p.set("lc", levelsC.join(","));
+  const hn = $("hotelName").value.trim(), hp = $("hotelPrice").value;
+  if(hn) p.set("hn", hn);
+  if(hp) p.set("hp", hp);
+  return p;
+}
+function syncUrl(){
+  const qs = paramsFromForm().toString();
+  history.replaceState(null, "", location.pathname + (qs ? "?" + qs : ""));
+}
+
+$("calc").addEventListener("click", ()=>{
+  syncUrl();
+  const btn = $("calc");
+  btn.disabled = true;
+  btn.textContent = "Считаем…";
+  $("out").innerHTML = `<div class="calc-loading"><span class="dot"></span><span class="dot"></span><span class="dot"></span> подбираем курорт, жильё и питание…</div>`;
+  setTimeout(()=>{
+    buildOutput();
+    btn.disabled = false;
+    btn.textContent = "Рассчитать план";
+  }, 650);
+});
+
+$("share").addEventListener("click", async ()=>{
+  syncUrl();
+  const url = location.href;
+  const btn = $("share");
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; }
+  catch(e){
+    try {
+      const t = document.createElement("textarea");
+      t.value = url; document.body.appendChild(t); t.select();
+      ok = document.execCommand("copy"); t.remove();
+    } catch(e2){}
+  }
+  const old = btn.textContent;
+  btn.textContent = ok ? "Ссылка скопирована ✓" : "Скопируйте из адресной строки";
+  setTimeout(()=>{ btn.textContent = old; }, 2500);
+});
+
+/* восстановление параметров из ссылки при открытии */
+(function restoreFromUrl(){
+  const q = new URLSearchParams(location.search);
+  if(![...q.keys()].length) return;
+  if(q.get("b"))  $("budget").value = q.get("b");
+  if(q.get("a"))  $("arrival").value = q.get("a");
+  if(q.get("d"))  $("depart").value  = q.get("d");
+  if(q.get("s"))  $("season").value  = q.get("s");
+  if(q.get("r"))  $("rent").checked  = q.get("r")==="1";
+  if(q.get("q"))  $("aqua").checked  = q.get("q")==="1";
+  if(q.get("h"))  $("home").checked  = q.get("h")==="1";
+  if(q.get("ad")) adults   = clampN(+q.get("ad")||1, 1, 4);
+  if(q.get("ch")) children = clampN(+q.get("ch")||0, 0, 4);
+  if(q.get("la")) q.get("la").split(",").slice(0,4).forEach((v,i)=>levelsA[i]=clampN(+v||2,1,3));
+  if(q.get("lc")) q.get("lc").split(",").slice(0,4).forEach((v,i)=>levelsC[i]=clampN(+v||2,1,3));
+  if(q.get("hn")) $("hotelName").value  = q.get("hn");
+  if(q.get("hp")) $("hotelPrice").value = q.get("hp");
+  renderPersons();
+  homeToggle();
+})();
+</script>
+</body>
+</html>
